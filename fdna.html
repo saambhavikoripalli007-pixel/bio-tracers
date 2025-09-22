@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eDNA-Bio</title>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
+body { background:#f9f9f9; color:#333; }
+header { background:#4caf50; color:white; padding:20px; text-align:center; }
+header nav { margin-top:10px; }
+header nav button {
+    background:white; color:#4caf50; border:none; padding:10px 15px; margin:0 5px; cursor:pointer; border-radius:5px; font-weight:bold;
+}
+header nav button:hover { background:#45a049; color:white; }
+main { max-width:1200px; margin:20px auto; padding:10px; }
+.widget { background:white; padding:20px; border-radius:10px; margin-bottom:20px; box-shadow:0px 4px 8px rgba(0,0,0,0.1); }
+form input, form button { margin:5px; padding:8px; border-radius:5px; border:1px solid #ccc; }
+form button { background:#4caf50; color:white; border:none; cursor:pointer; }
+form button:hover { background:#45a049; }
+table { width:100%; border-collapse: collapse; margin-top:15px; }
+table, th, td { border:1px solid #ddd; }
+th, td { padding:10px; text-align:center; }
+th { background:#4caf50; color:white; }
+</style>
+</head>
+<body>
+<header>
+<h1>eDNA-Bio</h1>
+<nav>
+    <button onclick="showWidget('dnaRecords')">DNA Records</button>
+    <button onclick="showWidget('dnaMatch')">DNA Image Upload & Match</button>
+    <button onclick="showWidget('labReports')">Lab Reports</button>
+</nav>
+</header>
+
+<main>
+<!-- DNA Records Widget -->
+<section id="dnaRecords" class="widget">
+<h2>DNA Records</h2>
+<form id="dnaForm">
+    <input type="text" id="name" placeholder="Name" required>
+    <input type="number" id="age" placeholder="Age" required>
+    <input type="text" id="species" placeholder="Species" required>
+    <input type="text" id="causeOfDeath" placeholder="Cause of Death" required>
+    <input type="text" id="sampleId" placeholder="Sample ID" required>
+    <input type="text" id="bloodType" placeholder="Blood Type" required>
+    <input type="number" id="yearOfBirth" placeholder="Year of Birth" required>
+    <button type="submit">Add DNA Record</button>
+</form>
+<h3>All DNA Records</h3>
+<table id="dnaTable">
+<thead>
+<tr>
+<th>Name</th><th>Age</th><th>Species</th><th>Cause of Death</th><th>Sample ID</th><th>Blood Type</th><th>Year of Birth</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</section>
+
+<!-- DNA Image Upload & Match Widget -->
+<section id="dnaMatch" class="widget" style="display:none;">
+<h2>DNA Image Upload & Match</h2>
+<input type="file" id="dnaImageUpload" accept="image/*">
+<button onclick="matchDNA()">Search Match</button>
+<div id="matchResult"></div>
+</section>
+
+<!-- Lab Reports Widget -->
+<section id="labReports" class="widget" style="display:none;">
+<h2>Lab Reports</h2>
+<form id="labForm">
+    <input type="text" id="reportName" placeholder="Name" required>
+    <input type="number" id="reportAge" placeholder="Age" required>
+    <input type="text" id="reportBloodType" placeholder="Blood Type" required>
+    <input type="number" id="reportYearOfBirth" placeholder="Year of Birth" required>
+    <input type="number" id="matchPercentage" placeholder="Percentage Match" required>
+    <button type="submit">Add Lab Report</button>
+</form>
+<h3>All Lab Reports</h3>
+<table id="labTable">
+<thead>
+<tr>
+<th>Name</th><th>Age</th><th>Blood Type</th><th>Year of Birth</th><th>Percentage Match</th><th>Action</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</section>
+</main>
+
+<script>
+// Widget navigation
+function showWidget(id){
+    document.querySelectorAll('.widget').forEach(w=>w.style.display='none');
+    document.getElementById(id).style.display='block';
+}
+
+// DNA Records
+let dnaRecords=[];
+function loadPreExistingRecords(){
+    const speciesList = [
+        'Lion','Tiger','Elephant','Wolf','Eagle','Parrot','Crow','Sparrow','Owl','Falcon',
+        'Agaricus bisporus','Penicillium','Saccharomyces cerevisiae','Fly Agaric','Deer','Rabbit',
+        'Frog','Salmon','Shark','Dolphin'
+    ];
+    for(let i=1;i<=100;i++){
+        const species = speciesList[Math.floor(Math.random()*speciesList.length)];
+        dnaRecords.push({
+            name:`Sample${i}`,
+            age: Math.floor(Math.random()*20)+1,
+            species: species,
+            causeOfDeath: ['Natural','Accident','Predation'][Math.floor(Math.random()*3)],
+            sampleId: `SMP${1000+i}`,
+            bloodType: ['A','B','AB','O'][Math.floor(Math.random()*4)],
+            yearOfBirth: 2025-Math.floor(Math.random()*20)
+        });
+    }
+    updateDNATable();
+}
+document.getElementById('dnaForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    const record={
+        name: document.getElementById('name').value,
+        age: document.getElementById('age').value,
+        species: document.getElementById('species').value,
+        causeOfDeath: document.getElementById('causeOfDeath').value,
+        sampleId: document.getElementById('sampleId').value,
+        bloodType: document.getElementById('bloodType').value,
+        yearOfBirth: document.getElementById('yearOfBirth').value
+    };
+    dnaRecords.push(record);
+    updateDNATable();
+    this.reset();
+});
+function updateDNATable(){
+    const tbody=document.querySelector('#dnaTable tbody');
+    tbody.innerHTML='';
+    dnaRecords.forEach(r=>{
+        tbody.innerHTML+=`<tr>
+        <td>${r.name}</td><td>${r.age}</td><td>${r.species}</td><td>${r.causeOfDeath}</td><td>${r.sampleId}</td><td>${r.bloodType}</td><td>${r.yearOfBirth}</td>
+        </tr>`;
+    });
+}
+
+// DNA Image Upload & Match
+function matchDNA(){
+    const uploaded=document.getElementById('dnaImageUpload').files[0];
+    if(!uploaded){ alert("Upload a DNA image"); return; }
+    const result=document.getElementById('matchResult');
+    const matched=Math.random()>0.5 && dnaRecords.length>0; // simulated match
+    if(matched){
+        const r=dnaRecords[Math.floor(Math.random()*dnaRecords.length)];
+        result.innerHTML=`<h3>Match Found!</h3>
+        <p>Name: ${r.name}</p><p>Age: ${r.age}</p><p>Species: ${r.species}</p>
+        <p>Cause of Death: ${r.causeOfDeath}</p><p>Sample ID: ${r.sampleId}</p><p>Blood Type: ${r.bloodType}</p><p>Year of Birth: ${r.yearOfBirth}</p>`;
+    } else {
+        result.innerHTML=`<p>No match found. Add a new DNA record.</p>`;
+        showWidget('dnaRecords');
+    }
+}
+
+// Lab Reports
+let labReports=[];
+function preloadLabReports(){
+    dnaRecords.forEach(r=>{
+        labReports.push({
+            name:r.name,
+            age:r.age,
+            bloodType:r.bloodType,
+            yearOfBirth:r.yearOfBirth,
+            matchPercentage: Math.floor(Math.random()*100)
+        });
+    });
+    updateLabTable();
+}
+document.getElementById('labForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    const report={
+        name: document.getElementById('reportName').value,
+        age: document.getElementById('reportAge').value,
+        bloodType: document.getElementById('reportBloodType').value,
+        yearOfBirth: document.getElementById('reportYearOfBirth').value,
+        matchPercentage: document.getElementById('matchPercentage').value
+    };
+    labReports.push(report);
+    updateLabTable();
+    this.reset();
+});
+function updateLabTable(){
+    const tbody=document.querySelector('#labTable tbody');
+    tbody.innerHTML='';
+    labReports.forEach((r,i)=>{
+        tbody.innerHTML+=`<tr>
+        <td>${r.name}</td><td>${r.age}</td><td>${r.bloodType}</td><td>${r.yearOfBirth}</td><td>${r.matchPercentage}%</td>
+        <td><button onclick="downloadReport(${i})">Download</button></td>
+        </tr>`;
+    });
+}
+function downloadReport(index){
+    const r=labReports[index];
+    const content=`Name: ${r.name}\nAge: ${r.age}\nBlood Type: ${r.bloodType}\nYear of Birth: ${r.yearOfBirth}\nMatch: ${r.matchPercentage}%`;
+    const blob=new Blob([content],{type:'text/plain'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=`${r.name}_LabReport.txt`;
+    a.click();
+}
+
+// Initialize preloaded data
+window.onload=function(){
+    loadPreExistingRecords();
+    preloadLabReports();
+};
+</script>
+</body>
+</html>
